@@ -56,7 +56,27 @@ const motivoRetraso =
 class MmovimientosService {
   constructor() {}
 
+  // Una Guia de Carga (GC) no puede repetir numero: el formulario valida al
+  // abrir la guia, pero si dos usuarios usan el mismo numero a la vez (carga
+  // masiva y registro individual) ambos pasan esa validacion.
+  async validarGuiaUnica(tipo, nroDocumento, idActual = null) {
+    if (tipo !== 'GC' || !nroDocumento) return;
+    const where = { t_de_documento: 'GC', nro_documento: nroDocumento };
+    if (idActual) where.id = { [Sequelize.Op.ne]: idActual };
+    const existe = await models.Mmovimientos.findOne({
+      where,
+      attributes: ['id'],
+      raw: true,
+    });
+    if (existe) {
+      throw boom.conflict(
+        `La Guía número ${nroDocumento} ya está registrada en el sistema`
+      );
+    }
+  }
+
   async create(data) {
+    await this.validarGuiaUnica(data.t_de_documento, data.nro_documento);
     const newMmovimiento = await models.Mmovimientos.create(data);
     return newMmovimiento;
   }
@@ -355,6 +375,16 @@ class MmovimientosService {
     const mMovimiento = await models.Mmovimientos.findByPk(id);
     if (!mMovimiento) {
       throw boom.notFound('Maestro de Movimientos no existe');
+    }
+    if (
+      changes.nro_documento !== undefined &&
+      changes.nro_documento != mMovimiento.nro_documento
+    ) {
+      await this.validarGuiaUnica(
+        changes.t_de_documento || mMovimiento.t_de_documento,
+        changes.nro_documento,
+        mMovimiento.id
+      );
     }
     const rta = await mMovimiento.update(changes);
     return rta;

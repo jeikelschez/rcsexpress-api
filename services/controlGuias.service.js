@@ -13,29 +13,13 @@ class CguiasService {
   constructor() {}
 
   async create(data) {
-    // Valida que el lote no exista
+    // Valida que el lote no se solape con otro del mismo tipo (incluye
+    // solapamientos parciales, no solo lotes contenidos uno en otro)
     const cguias = await models.Cguias.count({
       where: {
-        [Sequelize.Op.or]: [
-          {
-            tipo: data.tipo,
-            control_inicio: {
-              [Sequelize.Op.gte]: data.control_inicio,
-            },
-            control_final: {
-              [Sequelize.Op.lte]: data.control_final,
-            },
-          },
-          {
-            tipo: data.tipo,
-            control_inicio: {
-              [Sequelize.Op.lte]: data.control_inicio,
-            },
-            control_final: {
-              [Sequelize.Op.gte]: data.control_final,
-            },
-          },
-        ],
+        tipo: data.tipo,
+        control_inicio: { [Sequelize.Op.lte]: data.control_final },
+        control_final: { [Sequelize.Op.gte]: data.control_inicio },
       },
     });
 
