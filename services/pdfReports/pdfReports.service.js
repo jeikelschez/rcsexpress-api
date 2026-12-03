@@ -67,9 +67,16 @@ class PdfReportsService {
   async asignacionGuias(id) {
     let resPath = 'guiasDisponibles.pdf';
     let doc = new PDFDocument({ margin: 50 });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await asignacionGuiasService.mainReport(doc, id);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -77,9 +84,16 @@ class PdfReportsService {
   async cartaAsignacion(id, usuario) {
     let resPath = 'cartaAsignacion.pdf';
     let doc = new PDFDocument({ margin: 20 });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await cartaAsignacionService.mainReport(doc, id, usuario);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -90,7 +104,8 @@ class PdfReportsService {
       margins: { top: 50, left: 50, right: 50, bottom: 10 },
       bufferPages: true,
     });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await cartaClienteService.mainReport(
       doc,
       data,
@@ -102,6 +117,12 @@ class PdfReportsService {
       monto
     );
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -112,9 +133,16 @@ class PdfReportsService {
       size: 'LETTER',
       margin: 20,
     });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await facturaPreimpresoService.mainReport(doc, data);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -124,9 +152,16 @@ class PdfReportsService {
     let doc = new PDFDocument({
       margin: 20,
     });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await notaPreimpresoService.mainReport(doc, data);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -136,9 +171,16 @@ class PdfReportsService {
     let doc = new PDFDocument({
       margin: 20,
     });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await guiaIndividualService.mainReport(doc, guia);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -146,9 +188,16 @@ class PdfReportsService {
   async anexoFactura(data) {
     let resPath = 'anexoFactura.pdf';
     let doc = new PDFDocument({ margin: 50, bufferPages: true });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await anexoFacturaService.mainReport(doc, data);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -161,9 +210,16 @@ class PdfReportsService {
       bufferPages: true,
       layout: 'landscape',
     });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await relacionDespachoService.mainReport(doc, data, detalle);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -188,7 +244,8 @@ class PdfReportsService {
       });
     }
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await costosTransporteService.mainReport(
       doc,
       id,
@@ -202,6 +259,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -223,10 +286,17 @@ class PdfReportsService {
       });
     }
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await reporteCostosService.mainReport(doc, tipo, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -259,10 +329,17 @@ class PdfReportsService {
       });
     }
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await reporteVentasService.mainReport(doc, tipo, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -278,7 +355,8 @@ class PdfReportsService {
       size: 'LEGAL',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await libroComprasService.mainReport(
       doc,
       agencia,
@@ -289,6 +367,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase2.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -312,7 +396,8 @@ class PdfReportsService {
       size: 'LEGAL',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await libroVentasService.mainReport(
       doc,
       agencia,
@@ -324,6 +409,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase2.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -337,7 +428,8 @@ class PdfReportsService {
       bufferPages: true,
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await pagosPendProvService.mainReport(
       doc,
       agencia,
@@ -347,6 +439,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -360,7 +458,8 @@ class PdfReportsService {
       bufferPages: true,
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await pagosProvService.mainReport(
       doc,
       agencia,
@@ -370,6 +469,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -383,7 +488,8 @@ class PdfReportsService {
       bufferPages: true,
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await relacionRetencionesService.mainReport(
       doc,
       agencia,
@@ -393,6 +499,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -407,10 +519,17 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await retencionesIslrService.mainReport(doc, tipo, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -425,10 +544,17 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await retencionesIvaService.mainReport(doc, tipo, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -452,10 +578,17 @@ class PdfReportsService {
       });
     }
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await relacionFpoService.mainReport(doc, tipo, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -468,10 +601,17 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await cobranzaService.mainReport(doc, id);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -491,7 +631,8 @@ class PdfReportsService {
       });
     }
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await comisionesService.mainReport(
       doc,
       data,
@@ -502,6 +643,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -514,10 +661,17 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await comprobanteIgtfService.mainReport(doc, id);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -531,10 +685,17 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await reporteIgtfService.mainReport(doc, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -547,7 +708,8 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await guiasEmpresaService.mainReport(
       doc,
       client,
@@ -559,6 +721,12 @@ class PdfReportsService {
     );
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -575,9 +743,16 @@ class PdfReportsService {
         size: 'LEGAL',
       });
     }
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     await guiasLoteService.mainReport(doc, tipo, data);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: true, resPath: resPath };
   }
 
@@ -591,9 +766,16 @@ class PdfReportsService {
   async reportePago(id, beneficiario) {
     let resPath = 'reportePago.pdf';
     let doc = new PDFDocument({ margin: 50 });
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await reportePagoService.mainReport(doc, id, beneficiario);
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 
@@ -607,10 +789,17 @@ class PdfReportsService {
       layout: 'landscape',
     });
 
-    doc.pipe(fs.createWriteStream(reportsPath + resPath));
+    const ws = fs.createWriteStream(reportsPath + resPath);
+    doc.pipe(ws);
     let validDoc = await retencionesCompradorService.mainReport(doc, data);
     resPath = validDoc ? resPath : 'reporteBase.pdf';
     doc.end();
+    // Espera a que el PDF termine de escribirse en disco antes de responder,
+    // si no el frontend puede pedir un archivo a medio escribir (PDF truncado).
+    await new Promise((resolve, reject) => {
+      ws.on('finish', resolve);
+      ws.on('error', reject);
+    });
     return { validDoc: validDoc, resPath: resPath };
   }
 }
