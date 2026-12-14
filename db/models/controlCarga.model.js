@@ -63,6 +63,11 @@ const CcargaSchema = {
   observacion: {
     type: DataTypes.STRING,
   },
+  // Zonas prefijadas (ids de `zonas` separados por coma). Opcional: si hay,
+  // el bulto de otra zona se registra igual pero marcado `fuera_ruta`.
+  zonas: {
+    type: DataTypes.STRING,
+  },
 };
 
 class Ccarga extends Model {

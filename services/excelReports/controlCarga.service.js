@@ -20,6 +20,19 @@ class ControlCargaService {
     });
     if (!carga) return false;
 
+    // Zonas prefijadas de la carga (opcional)
+    const idsZonas = String(carga.zonas || '')
+      .split(',')
+      .map((z) => parseInt(z, 10))
+      .filter(Boolean);
+    const zonas = idsZonas.length
+      ? await models.Zonas.findAll({
+          where: { id: idsZonas },
+          attributes: ['nb_zona'],
+          order: [['nb_zona', 'ASC']],
+        })
+      : [];
+
     worksheet.columns = [
       { key: 'A', width: 26 },
       { key: 'B', width: 14 },
@@ -39,6 +52,7 @@ class ControlCargaService {
       ['Vehículo:', carga.vehiculo || ''],
       ['Estado:', carga.estado],
       ['Vía:', carga.via],
+      ['Zonas:', zonas.length ? zonas.map((z) => z.nb_zona).join(', ') : 'Sin zonas prefijadas'],
       ['Generado:', moment().format('DD/MM/YYYY HH:mm')],
     ];
     cab.forEach((c, i) => {
@@ -80,7 +94,8 @@ class ControlCargaService {
           b.nro_documento,
           b.nro_bulto,
           b.codigo,
-          b.escaneado ? 'ESCANEADO' : 'FALTANTE',
+          (b.escaneado ? 'ESCANEADO' : 'FALTANTE') +
+            (b.fuera_ruta ? ' · FUERA DE RUTA' : ''),
           b.usuario || '',
           b.fecha_hora || '',
         ];
@@ -112,6 +127,12 @@ class ControlCargaService {
       total - escaneados + ' faltante(s)',
     ];
     tot.font = { bold: true };
+    const nFuera = carga.bultos.filter((b) => b.fuera_ruta).length;
+    if (nFuera) {
+      const fr = worksheet.getRow(fila + 1);
+      fr.values = ['Fuera de ruta', '', nFuera, '', 'bulto(s) de zonas no prefijadas'];
+      fr.font = { bold: true, color: { argb: 'FFE65100' } };
+    }
     return true;
   }
 }

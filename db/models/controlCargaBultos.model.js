@@ -54,6 +54,12 @@ const CcargabSchema = {
     type: DataTypes.STRING,
     defaultValue: 'OK',
   },
+  // Va a una zona que no está entre las prefijadas de la carga
+  fuera_ruta: {
+    allowNull: false,
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
   fecha_hora: {
     type: DataTypes.STRING,
   },

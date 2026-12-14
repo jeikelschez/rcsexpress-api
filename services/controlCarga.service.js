@@ -76,6 +76,50 @@ class ControlCargaService {
     return r;
   }
 
+  // --- Zonas prefijadas -----------------------------------------------------
+  // Ids de las zonas prefijadas de una carga ([] = sin zonas)
+  zonasDe(carga) {
+    return String((carga && carga.zonas) || '')
+      .split(',')
+      .map((z) => parseInt(z, 10))
+      .filter(Boolean);
+  }
+
+  // Valida la lista de zonas que llega (array o "1,2,3") y la deja como texto
+  // para guardar; null si viene vacía
+  async normZonas(zonas) {
+    const lista = (Array.isArray(zonas) ? zonas : String(zonas || '').split(','))
+      .map((z) => parseInt(z && z.id !== undefined ? z.id : z, 10))
+      .filter(Boolean);
+    const ids = [...new Set(lista)];
+    if (!ids.length) return null;
+    const n = await models.Zonas.count({ where: { id: ids } });
+    if (n !== ids.length) throw boom.badRequest('Zona inválida');
+    return ids.join(',');
+  }
+
+  // Un bulto está fuera de ruta si la carga tiene zonas y su guía va a otra
+  // (sin zona en la guía no se puede saber: no se marca)
+  esFueraDeRuta(carga, mov) {
+    const zonas = this.zonasDe(carga);
+    const zona = mov && mov.cod_zona_dest ? Number(mov.cod_zona_dest) : null;
+    return zonas.length > 0 && !!zona && !zonas.includes(zona);
+  }
+
+  // Recalcula la marca de todos los bultos de la carga (al cambiar sus zonas)
+  async recalcularFueraDeRuta(carga, transaction) {
+    const zonas = this.zonasDe(carga);
+    await sequelize.query(
+      'UPDATE control_carga_bultos b' +
+        ' LEFT JOIN maestro_de_movimientos m ON m.id = b.cod_movimiento' +
+        (zonas.length
+          ? ' SET b.fuera_ruta = (m.cod_zona_dest IS NOT NULL AND m.cod_zona_dest NOT IN (:zonas))'
+          : ' SET b.fuera_ruta = 0') +
+        ' WHERE b.cod_control_carga = :id',
+      { replacements: { id: carga.id, zonas }, transaction }
+    );
+  }
+
   async create(data, options = {}) {
     const payload = {
       cod_agencia: data.cod_agencia,
@@ -88,6 +132,7 @@ class ControlCargaService {
       via: data.via || 'ALMACEN',
       usuario: data.usuario || null,
       observacion: data.observacion || null,
+      zonas: await this.normZonas(data.zonas),
     };
     const nueva = await models.Ccarga.create(payload, options);
     return nueva;
@@ -159,7 +204,14 @@ class ControlCargaService {
         ...INCLUDE_CABECERA,
         {
           association: 'bultos',
-          attributes: ['id', 'estado_bulto', 'escaneado', 'nro_documento', 'destino'],
+          attributes: [
+            'id',
+            'estado_bulto',
+            'escaneado',
+            'nro_documento',
+            'destino',
+            'fuera_ruta',
+          ],
           separate: true,
         },
       ],
@@ -220,6 +272,16 @@ class ControlCargaService {
       });
     }
     carga.setDataValue('piezas', piezas);
+    // Nombres de las zonas prefijadas, para mostrarlas sin otra consulta
+    const zonas = this.zonasDe(carga);
+    const zonasDet = zonas.length
+      ? await models.Zonas.findAll({
+          where: { id: zonas },
+          attributes: ['id', 'nb_zona', 'cod_agencia'],
+          order: [['nb_zona', 'ASC']],
+        })
+      : [];
+    carga.setDataValue('zonas_det', zonasDet);
     return carga;
   }
 
@@ -480,6 +542,9 @@ class ControlCargaService {
       };
     }
 
+    // Zonas prefijadas: el bulto de otra zona se registra igual, marcado
+    const fueraRuta = this.esFueraDeRuta(carga, mov);
+
     const t = await sequelize.transaction();
     try {
       const conflicto = await this.tomarGuia(id, mov, t);
@@ -497,6 +562,7 @@ class ControlCargaService {
           destino: d.destino,
           escaneado: true,
           estado_bulto: 'OK',
+          fuera_ruta: fueraRuta,
           fecha_hora: moment().format('DD/MM/YYYY HH:mm:ss'),
           usuario: usuario || null,
         },
@@ -506,7 +572,7 @@ class ControlCargaService {
         await carga.update({ estado: 'EN PROCESO' }, { transaction: t });
       }
       await t.commit();
-      return { status: 'OK', bulto, guia: d };
+      return { status: 'OK', bulto, guia: d, fuera_ruta: fueraRuta };
     } catch (e) {
       await t.rollback();
       throw e;
@@ -541,10 +607,14 @@ class ControlCargaService {
     const ok = [];
     const rechazados = [];
     let duplicados = 0;
+    let fueraRuta = false;
     for (let i = 1; i <= guia.total_piezas; i += 1) {
       const codigo = `RCS-${nro}-${String(i).padStart(2, '0')}`;
       const r = await this.addBulto(id, codigo, usuario);
-      if (r.status === 'OK') ok.push(r.bulto);
+      if (r.status === 'OK') {
+        ok.push(r.bulto);
+        if (r.fuera_ruta) fueraRuta = true;
+      }
       else if (r.status === 'DUPLICADO') duplicados += 1;
       else {
         rechazados.push({ codigo, status: r.status, motivo: r.motivo });
@@ -553,7 +623,7 @@ class ControlCargaService {
         if (ok.length === 0 && duplicados === 0 && r.status !== 'SOBRANTE') break;
       }
     }
-    return { nroGuia: nro, guia, ok, duplicados, rechazados };
+    return { nroGuia: nro, guia, ok, duplicados, rechazados, fuera_ruta: fueraRuta };
   }
 
   // Precarga el set esperado de varias guías (vía oficina): crea un bulto
@@ -1078,8 +1148,26 @@ class ControlCargaService {
         cod_unidad: changes.cod_unidad,
       })
     );
-    const rta = await carga.update(permitidos);
-    return rta;
+    // Cambiar las zonas solo con la carga abierta; las marcas "fuera de ruta"
+    // de los bultos ya escaneados se recalculan con las zonas nuevas
+    const cambiaZonas = changes.zonas !== undefined;
+    if (cambiaZonas) {
+      if (!ESTADOS_ACTIVA.includes(carga.estado)) {
+        throw boom.conflict('La carga ya esta cerrada');
+      }
+      permitidos.zonas = await this.normZonas(changes.zonas);
+    }
+    const t = await sequelize.transaction();
+    try {
+      await carga.update(permitidos, { transaction: t });
+      if (cambiaZonas) await this.recalcularFueraDeRuta(carga, t);
+      await t.commit();
+    } catch (e) {
+      await t.rollback();
+      throw e;
+    }
+    if (cambiaZonas) return this.findOne(id);
+    return carga;
   }
 
   async delete(id, usuario) {
