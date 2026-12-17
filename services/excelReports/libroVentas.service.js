@@ -41,8 +41,10 @@ class LibroVentasService {
 
     let order = [
       ['fecha_emision', 'ASC'],
-      ['serie_documento', 'ASC'],
-      ['nro_control_new', 'ASC'],
+      // Serie NULL y '' cuentan igual y el control se ordena como número: si no,
+      // dentro de un mismo día las notas salían antes que las facturas
+      [Sequelize.literal("COALESCE(`Mmovimientos`.serie_documento, '')"), 'ASC'],
+      [Sequelize.literal('CAST(`Mmovimientos`.nro_control_new AS UNSIGNED)'), 'ASC'],
       ['nro_control', 'ASC'],
     ];
     if (correlativo == 'false') {
